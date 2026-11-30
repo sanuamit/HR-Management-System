@@ -1,0 +1,6 @@
+Initial login credentials
+
+Use these to access your HR dashboard.
+
+Email admin@hr.local
+Password Admin@12345
