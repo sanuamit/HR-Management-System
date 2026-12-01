@@ -12,11 +12,9 @@ const allowedOrigins = [
   "http://127.0.0.1:5174",
   "http://10.93.49.176:5173",
 
-  // Main Vercel deployment
+  // Main Vercel domains
   "https://hr-management-system-jade.vercel.app",
-
-  // Latest Vercel deployment
-  "https://hr-management-system-llnq5kgrj-sanuamits-projects.vercel.app",
+  "https://hr-management-system.vercel.app",
 
   // Environment variable
   process.env.CLIENT_URL,
@@ -26,25 +24,24 @@ const allowedOrigins = [
 const isAllowedOrigin = (origin) => {
   if (!origin) return true;
 
-  // Exact URL matches
+  // Allow exact matches
   if (allowedOrigins.includes(origin)) {
     return true;
   }
 
-  // Allow deployment URLs belonging to your Vercel project
   try {
     const url = new URL(origin);
+    const hostname = url.hostname;
 
-    return (
+    // Allow only this project's Vercel deployment URLs
+    const isVercelDeployment =
       url.protocol === "https:" &&
-      (
-        url.hostname === "hr-management-system.vercel.app" ||
-        /^hr-management-system-[a-z0-9-]+-sanuamits-projects\.vercel\.app$/.test(
-          url.hostname
-        )
-      )
-    );
-  } catch {
+      /^hr-management-system-[a-z0-9-]+-sanuamits-projects\.vercel\.app$/.test(
+        hostname
+      );
+
+    return isVercelDeployment;
+  } catch (error) {
     return false;
   }
 };
