@@ -4,8 +4,12 @@ const cors = require("cors");
 
 const app = express();
 
-// Allowed frontend URLs
+// ==========================================
+// 1. ALLOWED FRONTEND URLS
+// ==========================================
+
 const allowedOrigins = [
+  // Local development
   "http://localhost:5173",
   "http://localhost:5174",
   "http://127.0.0.1:5173",
@@ -20,24 +24,30 @@ const allowedOrigins = [
   process.env.CLIENT_URL,
 ].filter(Boolean);
 
-// Check allowed origins
-const isAllowedOrigin = (origin) => {
-  if (!origin) return true;
+// ==========================================
+// 2. CHECK FRONTEND ORIGIN
+// ==========================================
 
-  // Allow exact matches
+const isAllowedOrigin = (origin) => {
+  // Allow requests without Origin header
+  if (!origin) {
+    return true;
+  }
+
+  // Allow exact URL matches
   if (allowedOrigins.includes(origin)) {
     return true;
   }
 
   try {
     const url = new URL(origin);
-    const hostname = url.hostname;
 
-    // Allow only this project's Vercel deployment URLs
+    // Allow only HTTPS deployment URLs
+    // belonging to this Vercel project
     const isVercelDeployment =
       url.protocol === "https:" &&
       /^hr-management-system-[a-z0-9-]+-sanuamits-projects\.vercel\.app$/.test(
-        hostname
+        url.hostname
       );
 
     return isVercelDeployment;
@@ -46,7 +56,10 @@ const isAllowedOrigin = (origin) => {
   }
 };
 
-// CORS configuration
+// ==========================================
+// 3. CORS CONFIGURATION
+// ==========================================
+
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -58,34 +71,66 @@ app.use(
 
       return callback(new Error("CORS blocked origin"));
     },
+
     credentials: true,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+
+    methods: [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS",
+    ],
+
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+    ],
   })
 );
 
-// Handle JSON requests
-app.use(express.json({ limit: "1mb" }));
+// ==========================================
+// 4. BODY PARSER
+// ==========================================
 
-// Health check
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true }));
+
+// ==========================================
+// 5. HEALTH CHECK
+// ==========================================
+
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
     status: "ok",
-    message: "HR Management API is healthy",
+    message: "HR Management API is running",
   });
 });
 
-// API routes
+// ==========================================
+// 6. API ROUTES
+// ==========================================
+
 app.use("/api/auth", require("./routes/auth"));
+
 app.use("/api/employees", require("./routes/employees"));
+
 app.use("/api/departments", require("./routes/departments"));
+
 app.use("/api/attendance", require("./routes/attendance"));
+
 app.use("/api/leaves", require("./routes/leaves"));
+
 app.use("/api/payroll", require("./routes/payroll"));
+
 app.use("/api/dashboard", require("./routes/dashboard"));
 
-// Unknown API route
+// ==========================================
+// 7. UNKNOWN API ROUTE
+// ==========================================
+
 app.use("/api", (req, res) => {
   res.status(404).json({
     success: false,
@@ -93,7 +138,10 @@ app.use("/api", (req, res) => {
   });
 });
 
-// Global error handler
+// ==========================================
+// 8. GLOBAL ERROR HANDLER
+// ==========================================
+
 app.use((err, req, res, next) => {
   console.error("API Error:", err.message);
 
@@ -109,5 +157,9 @@ app.use((err, req, res, next) => {
     message: "Internal server error",
   });
 });
+
+// ==========================================
+// 9. EXPORT EXPRESS APP
+// ==========================================
 
 module.exports = app;
