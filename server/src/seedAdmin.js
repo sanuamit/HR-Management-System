@@ -9,9 +9,19 @@ const bcrypt = require("bcryptjs");
     const existing = await User.findOne({ email });
     if (existing) console.log("Admin already exists:", email);
     else {
-      await User.create({ name: "System Administrator", email, password: await bcrypt.hash("Admin@12345", 12), role: "ADMIN" });
+      await User.create({
+        name: "System Administrator",
+        email,
+        password: await bcrypt.hash("Admin@12345", 12),
+        role: "ADMIN",
+      });
       console.log("Admin created. Email:", email, "| Password: Admin@12345");
     }
-  } catch (e) { console.error(e.message); process.exitCode = 1; }
-  finally { const mongoose = require("mongoose"); await mongoose.disconnect(); }
+  } catch (e) {
+    console.error(e.message);
+    process.exitCode = 1;
+  } finally {
+    const mongoose = require("mongoose");
+    await mongoose.disconnect();
+  }
 })();

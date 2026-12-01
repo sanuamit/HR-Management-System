@@ -1,4 +1,3 @@
-
 const express = require("express");
 const cors = require("cors");
 
@@ -11,7 +10,7 @@ const allowedOrigins = [
   "http://10.93.49.176:5173",
   "http://localhost:5174",
   "http://127.0.0.1:5174",
-  process.env.CLIENT_URL
+  process.env.CLIENT_URL,
 ].filter(Boolean);
 
 // CORS configuration
@@ -22,14 +21,12 @@ app.use(
         return callback(null, true);
       }
 
-      return callback(
-        new Error(`CORS blocked this origin: ${origin}`)
-      );
+      return callback(new Error(`CORS blocked this origin: ${origin}`));
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"]
-  })
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
 );
 
 // Body parser
@@ -39,7 +36,7 @@ app.use(express.json({ limit: "1mb" }));
 app.get("/api/health", (req, res) => {
   res.json({
     status: "ok",
-    message: "HR Management API is healthy"
+    message: "HR Management API is healthy",
   });
 });
 
@@ -59,7 +56,7 @@ app.use((err, req, res, next) => {
   res.status(err.message.startsWith("CORS blocked") ? 403 : 500).json({
     message: err.message.startsWith("CORS blocked")
       ? "Origin not allowed by CORS"
-      : "Internal server error"
+      : "Internal server error",
   });
 });
 
