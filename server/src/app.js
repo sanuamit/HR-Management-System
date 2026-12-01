@@ -2,10 +2,11 @@
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
+const mongoose = require("mongoose");
 
 const app = express();
 
-// Allowed frontend URLs
+// Allowed frontend websites
 const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:5174",
@@ -16,10 +17,10 @@ const allowedOrigins = [
   process.env.CLIENT_URL,
 ].filter(Boolean);
 
-// CORS configuration
 app.use(
   cors({
     origin: (origin, callback) => {
+      // Allow requests without an Origin header (e.g. server-to-server)
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
@@ -33,22 +34,21 @@ app.use(
   })
 );
 
-// Handle JSON request bodies
 app.use(express.json({ limit: "1mb" }));
 
-// Health check (does not require MongoDB)
-app.get("/api/health", async (req, res) => {
+// Health check
+app.get("/api/health", (req, res) => {
   res.json({
     status: "ok",
     message: "HR Management API is running",
-    database: require("mongoose").connection.readyState === 1
-      ? "connected"
-      : "not connected",
+    database:
+      mongoose.connection.readyState === 1
+        ? "connected"
+        : "not connected",
   });
 });
 
-// MongoDB connection middleware
-// Connect to MongoDB before processing API requests
+// Connect MongoDB before API requests
 app.use(async (req, res, next) => {
   try {
     await connectDB();
@@ -63,28 +63,16 @@ app.use(async (req, res, next) => {
   }
 });
 
-// Authentication routes
+// API routes
 app.use("/api/auth", require("./routes/auth"));
-
-// Employee routes
 app.use("/api/employees", require("./routes/employees"));
-
-// Department routes
 app.use("/api/departments", require("./routes/departments"));
-
-// Attendance routes
 app.use("/api/attendance", require("./routes/attendance"));
-
-// Leave routes
 app.use("/api/leaves", require("./routes/leaves"));
-
-// Payroll routes
 app.use("/api/payroll", require("./routes/payroll"));
-
-// Dashboard routes
 app.use("/api/dashboard", require("./routes/dashboard"));
 
-// Handle unknown API routes
+// Unknown API route
 app.use("/api", (req, res) => {
   res.status(404).json({
     success: false,
@@ -92,7 +80,7 @@ app.use("/api", (req, res) => {
   });
 });
 
-// Global error handler
+// Error handler
 app.use((err, req, res, next) => {
   console.error("API Error:", err.message);
 
