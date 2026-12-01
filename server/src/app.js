@@ -1,31 +1,64 @@
 
 const express = require("express");
 const cors = require("cors");
-const connectDB = require("./config/db");
-const mongoose = require("mongoose");
 
 const app = express();
 
-// Allowed frontend websites
+// Allowed frontend URLs
 const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:5174",
   "http://127.0.0.1:5173",
   "http://127.0.0.1:5174",
   "http://10.93.49.176:5173",
+
+  // Main Vercel deployment
   "https://hr-management-system-jade.vercel.app",
+
+  // Latest Vercel deployment
+  "https://hr-management-system-llnq5kgrj-sanuamits-projects.vercel.app",
+
+  // Environment variable
   process.env.CLIENT_URL,
 ].filter(Boolean);
 
+// Check allowed origins
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true;
+
+  // Exact URL matches
+  if (allowedOrigins.includes(origin)) {
+    return true;
+  }
+
+  // Allow deployment URLs belonging to your Vercel project
+  try {
+    const url = new URL(origin);
+
+    return (
+      url.protocol === "https:" &&
+      (
+        url.hostname === "hr-management-system.vercel.app" ||
+        /^hr-management-system-[a-z0-9-]+-sanuamits-projects\.vercel\.app$/.test(
+          url.hostname
+        )
+      )
+    );
+  } catch {
+    return false;
+  }
+};
+
+// CORS configuration
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests without an Origin header (e.g. server-to-server)
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (isAllowedOrigin(origin)) {
         return callback(null, true);
       }
 
       console.error("CORS blocked origin:", origin);
+
       return callback(new Error("CORS blocked origin"));
     },
     credentials: true,
@@ -34,33 +67,16 @@ app.use(
   })
 );
 
+// Handle JSON requests
 app.use(express.json({ limit: "1mb" }));
 
 // Health check
 app.get("/api/health", (req, res) => {
-  res.json({
+  res.status(200).json({
+    success: true,
     status: "ok",
-    message: "HR Management API is running",
-    database:
-      mongoose.connection.readyState === 1
-        ? "connected"
-        : "not connected",
+    message: "HR Management API is healthy",
   });
-});
-
-// Connect MongoDB before API requests
-app.use(async (req, res, next) => {
-  try {
-    await connectDB();
-    next();
-  } catch (error) {
-    console.error("MongoDB connection error:", error.message);
-
-    return res.status(503).json({
-      success: false,
-      message: "Database connection unavailable",
-    });
-  }
 });
 
 // API routes
@@ -80,7 +96,7 @@ app.use("/api", (req, res) => {
   });
 });
 
-// Error handler
+// Global error handler
 app.use((err, req, res, next) => {
   console.error("API Error:", err.message);
 
