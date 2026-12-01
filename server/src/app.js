@@ -1,35 +1,35 @@
+
 const express = require("express");
 const cors = require("cors");
 
 const app = express();
 
-// Allowed frontend URLs
 const allowedOrigins = [
   "http://localhost:5173",
-  "http://127.0.0.1:5173",
-  "http://10.93.49.176:5173",
   "http://localhost:5174",
+  "http://127.0.0.1:5173",
   "http://127.0.0.1:5174",
+  "http://10.93.49.176:5173",
+  "https://hr-management-system-jade.vercel.app",
   process.env.CLIENT_URL,
 ].filter(Boolean);
 
-// CORS configuration
-app.use(
-  cors({
-    origin: function (origin, callback) {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
 
-      return callback(new Error(`CORS blocked this origin: ${origin}`));
-    },
-    credentials: true,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-  }),
-);
+    console.error("CORS blocked origin:", origin);
+    return callback(new Error("CORS blocked origin"));
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+};
 
-// Body parser
+app.use(cors(corsOptions));
+
 app.use(express.json({ limit: "1mb" }));
 
 // Health check
@@ -49,14 +49,18 @@ app.use("/api/leaves", require("./routes/leaves"));
 app.use("/api/payroll", require("./routes/payroll"));
 app.use("/api/dashboard", require("./routes/dashboard"));
 
-// Global error handler
+// Error handler
 app.use((err, req, res, next) => {
   console.error("API Error:", err.message);
 
-  res.status(err.message.startsWith("CORS blocked") ? 403 : 500).json({
-    message: err.message.startsWith("CORS blocked")
-      ? "Origin not allowed by CORS"
-      : "Internal server error",
+  if (err.message === "CORS blocked origin") {
+    return res.status(403).json({
+      message: "Origin not allowed by CORS",
+    });
+  }
+
+  res.status(500).json({
+    message: "Internal server error",
   });
 });
 
